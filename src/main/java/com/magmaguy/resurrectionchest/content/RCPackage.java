@@ -22,6 +22,11 @@ public class RCPackage extends AbstractNightbreakContentPackage {
     private static final Map<String, RCPackage> rcPackages = new HashMap<>();
     @Getter
     private final ContentPackageConfigFields contentPackageConfigFields;
+    /**
+     * The installed-folder entries read once for one getContentState call on this
+     * thread, which asks both isDownloaded and isInstalled. Empty otherwise.
+     */
+    private final ThreadLocal<List<File>> contentStateInstalledEntries = new ThreadLocal<>();
 
     public RCPackage(ContentPackageConfigFields contentPackageConfigFields) {
         this.contentPackageConfigFields = contentPackageConfigFields;
@@ -165,13 +170,30 @@ public class RCPackage extends AbstractNightbreakContentPackage {
     }
 
     @Override
+    protected ContentState getContentState() {
+        // isDownloaded always reads the installed folder first, so read it once
+        // here and let isInstalled reuse it instead of walking the tree again.
+        contentStateInstalledEntries.set(collectManagedEntries(getInstalledModelsFolder()));
+        try {
+            return super.getContentState();
+        } finally {
+            contentStateInstalledEntries.remove();
+        }
+    }
+
+    private List<File> installedEntries() {
+        List<File> entries = contentStateInstalledEntries.get();
+        return entries != null ? entries : collectManagedEntries(getInstalledModelsFolder());
+    }
+
+    @Override
     public boolean isInstalled() {
-        return contentPackageConfigFields.isEnabled() && !collectManagedEntries(getInstalledModelsFolder()).isEmpty();
+        return contentPackageConfigFields.isEnabled() && !installedEntries().isEmpty();
     }
 
     @Override
     public boolean isDownloaded() {
-        return !collectManagedEntries(getInstalledModelsFolder()).isEmpty()
+        return !installedEntries().isEmpty()
                 || !collectManagedEntries(getDisabledModelsFolder()).isEmpty();
     }
 }
