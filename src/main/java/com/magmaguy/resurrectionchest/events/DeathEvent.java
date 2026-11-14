@@ -3,6 +3,7 @@ package com.magmaguy.resurrectionchest.events;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.resurrectionchest.LocationParser;
 import com.magmaguy.resurrectionchest.configs.DefaultConfig;
+import com.magmaguy.resurrectionchest.configs.PlayerDataConfig;
 import com.magmaguy.resurrectionchest.ResurrectionChestObject;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -21,13 +22,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 public class DeathEvent implements Listener {
-    private final Map<UUID, Integer> pendingExperience = new HashMap<>();
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
@@ -100,8 +99,14 @@ public class DeathEvent implements Listener {
                 double retainedRatio = DefaultConfig.xpPercentage;
                 int retainedExperience =
                         clampExperience(Math.round(playerExperience * retainedRatio));
-                pendingExperience.merge(playerUuid, retainedExperience, DeathEvent::addExperience);
+                Integer alreadyPending = PlayerDataConfig.getPendingExperience(playerUuid);
+                int pendingExperience = alreadyPending == null
+                        ? retainedExperience
+                        : addExperience(alreadyPending, retainedExperience);
                 event.setDroppedExp(0);
+                // Persisted outside the chest registration so it survives reloads,
+                // restarts and chest replacement until the owner opens their chest.
+                PlayerDataConfig.setPendingExperience(playerUuid, pendingExperience);
             }
         }
         player.sendMessage(ChatColor.translateAlternateColorCodes('&', DefaultConfig.deathMessage));
@@ -112,15 +117,18 @@ public class DeathEvent implements Listener {
     public void onChestOpen(InventoryOpenEvent event) {
         if (!(event.getPlayer() instanceof Player player)) return;
         UUID playerUuid = player.getUniqueId();
-        Integer experience = pendingExperience.get(playerUuid);
-        if (!DefaultConfig.storeXP || experience == null) return;
+        if (!DefaultConfig.storeXP) return;
+        Integer experience = PlayerDataConfig.getPendingExperience(playerUuid);
+        if (experience == null) return;
         ResurrectionChestObject resurrectionChest = ResurrectionChestObject.getResurrectionChest(player);
         if (resurrectionChest == null || resurrectionChest.getLocation() == null) return;
         if (!resurrectionChest.hasUsableTrackedChest()) return;
         if (!isResurrectionChestInventory(event.getInventory(), resurrectionChest.getLocation())) return;
 
+        // Clear the stored amount before paying it, so a crash between the two
+        // can lose this payout but never pay it twice.
+        PlayerDataConfig.clearPendingExperience(playerUuid);
         player.giveExp(experience);
-        pendingExperience.remove(playerUuid);
     }
 
     private boolean isResurrectionChestInventory(Inventory openedInventory, Location resurrectionChestLocation) {

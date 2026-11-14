@@ -162,6 +162,7 @@ public class ResurrectionChestObject implements PersistentObject {
     public static void initializeConfigDeathchests() {
         for (String uuidString : new ArrayList<>(
                 PlayerDataConfig.getInstance().getFileConfiguration().getKeys(false))) {
+            if (uuidString.equals(PlayerDataConfig.PENDING_EXPERIENCE_SECTION)) continue;
             try {
                 UUID uuid = UUID.fromString(uuidString);
                 PlayerDataConfig.RawPlayerData rawData = PlayerDataConfig.getRawPlayerData(uuid);
