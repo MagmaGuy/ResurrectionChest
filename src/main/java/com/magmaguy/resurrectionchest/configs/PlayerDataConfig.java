@@ -22,6 +22,8 @@ public class PlayerDataConfig extends ConfigurationFile {
     @Getter
     private static PlayerDataConfig instance;
 
+    private boolean unsavedChanges = false;
+
     public record RawPlayerData(String locationString, String chestModel, int trackedBlockSchemaVersion) {
     }
 
@@ -41,7 +43,7 @@ public class PlayerDataConfig extends ConfigurationFile {
 
     public static void removePlayerData(java.util.Collection<UUID> players) {
         for (UUID uuid : players) instance.fileConfiguration.set(uuid.toString(), null);
-        ConfigurationEngine.fileSaverCustomValues(instance.fileConfiguration, instance.file);
+        save();
     }
 
     public static void addPlayerdata(UUID uuid, Location location, String chestModel) {
@@ -49,12 +51,29 @@ public class PlayerDataConfig extends ConfigurationFile {
         instance.fileConfiguration.set(playerPath + ".location", LocationParser.serializeLocation(location));
         instance.fileConfiguration.set(playerPath + ".chestModel", chestModel);
         instance.fileConfiguration.set(playerPath + ".trackedBlockSchemaVersion", TRACKED_BLOCK_SCHEMA_VERSION);
-        ConfigurationEngine.fileSaverCustomValues(instance.fileConfiguration, instance.file);
+        save();
     }
 
     public static void markTrackedBlockSchemaCurrent(UUID uuid) {
-        instance.fileConfiguration.set(uuid + ".trackedBlockSchemaVersion", TRACKED_BLOCK_SCHEMA_VERSION);
+        String schemaVersionPath = uuid + ".trackedBlockSchemaVersion";
+        // Writing the version the saved file already holds would rewrite an
+        // identical file, which happens on every new chest and double-chest join.
+        if (!instance.unsavedChanges &&
+                instance.fileConfiguration.get(schemaVersionPath) instanceof Integer storedVersion &&
+                storedVersion == TRACKED_BLOCK_SCHEMA_VERSION)
+            return;
+        instance.fileConfiguration.set(schemaVersionPath, TRACKED_BLOCK_SCHEMA_VERSION);
+        save();
+    }
+
+    /**
+     * Every change to the model is saved right away, so the file matches the
+     * model unless the last save failed.
+     */
+    private static void save() {
+        instance.unsavedChanges = true;
         ConfigurationEngine.fileSaverCustomValues(instance.fileConfiguration, instance.file);
+        instance.unsavedChanges = false;
     }
 
     /**
@@ -81,7 +100,7 @@ public class PlayerDataConfig extends ConfigurationFile {
 
     public static void setPendingExperience(UUID uuid, int experience) {
         instance.fileConfiguration.set(pendingExperiencePath(uuid), experience);
-        ConfigurationEngine.fileSaverCustomValues(instance.fileConfiguration, instance.file);
+        save();
     }
 
     public static void clearPendingExperience(UUID uuid) {
@@ -90,7 +109,7 @@ public class PlayerDataConfig extends ConfigurationFile {
                 instance.fileConfiguration.getConfigurationSection(PENDING_EXPERIENCE_SECTION);
         if (pendingSection != null && pendingSection.getKeys(false).isEmpty())
             instance.fileConfiguration.set(PENDING_EXPERIENCE_SECTION, null);
-        ConfigurationEngine.fileSaverCustomValues(instance.fileConfiguration, instance.file);
+        save();
     }
 
     public static RawPlayerData getRawPlayerData(UUID uuid) {
