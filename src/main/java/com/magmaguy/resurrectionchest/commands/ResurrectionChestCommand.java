@@ -3,7 +3,6 @@ package com.magmaguy.resurrectionchest.commands;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.CommandData;
 import com.magmaguy.magmacore.command.SenderType;
-import com.magmaguy.magmacore.command.arguments.ListStringCommandArgument;
 import com.magmaguy.magmacore.util.Logger;
 
 import java.util.List;
@@ -11,9 +10,6 @@ import java.util.List;
 public class ResurrectionChestCommand extends AdvancedCommand {
     public ResurrectionChestCommand() {
         super(List.of());
-        addArgument("action", new ListStringCommandArgument(
-                List.of("setup", "initialize", "recommendedplugins", "downloadall", "downloadallcontent", "downloadpluginupdate", "updatecontent", "reload", "clear"),
-                "<action>"));
         setPermission("resurrectionchest.*");
         setDescription("Shares basic info about ResurrectionChest and points to the setup flow.");
         setUsage("/resurrectionchest");
