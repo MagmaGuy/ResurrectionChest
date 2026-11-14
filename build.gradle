@@ -86,13 +86,12 @@ jar {
     archiveClassifier.set('min') // we want the Uberjar to be distributed, this is the minified version
 }
 
-String packagePath = 'com.magmaguy.shaded'
-
 // Relocating a Package
 shadowJar {
-    dependencies {
-        relocate('org.bstats', packagePath + '.bstats')
-    }
+    // bStats goes to a package of this plugin's own, so it never shares class names with
+    // another plugin's copy. MagmaCore's bundled luaj, reflections and javassist already sit
+    // under com.magmaguy.magmacore.shaded and move with the magmacore relocation below.
+    relocate 'org.bstats', 'com.magmaguy.resurrectionchest.shaded.bstats'
     relocate 'com.magmaguy.easyminecraftgoals', 'com.magmaguy.resurrectionchest.easyminecraftgoals'
     // Relocate the shaded MagmaCore so its static singleton (and config-folder resolution via
     // MagmaCore.getInstance().getRequestingPlugin()) is isolated per plugin. Without this, every
