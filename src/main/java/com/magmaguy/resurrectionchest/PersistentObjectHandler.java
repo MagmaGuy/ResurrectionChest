@@ -121,13 +121,6 @@ public class PersistentObjectHandler {
         }
     }
 
-    public void updatePersistentLocation(Location location) {
-        if (removed) return;
-        unregister();
-        persistentLocation = location;
-        registerForCurrentState();
-    }
-
     public void remove() {
         removed = true;
         unregister();
