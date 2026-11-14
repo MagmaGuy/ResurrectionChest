@@ -54,8 +54,7 @@ public class ResurrectionChestObject implements PersistentObject {
         this.initialTrackingPending = true;
         if (CustomModel.FMMIsEnabled()) this.modelName = determineModelName(player);
         resurrectionChests.put(uuid, this);
-        setIsDoubleChest();
-        calculateCenterLocation();
+        loadChestShape();
         spawnCustomModel();
         // Block marking is deferred to the tick after the SignChangeEvent (see
         // DeathChestConstructor): force-updating the sign's tile state mid-event
@@ -186,17 +185,20 @@ public class ResurrectionChestObject implements PersistentObject {
         return "none";
     }
 
-    private void setIsDoubleChest() {
+    /**
+     * Reads whether the chest is double and where its center is from one block
+     * snapshot, taken after the other half across a chunk border is loaded.
+     */
+    private void loadChestShape() {
         doubleChest = false;
         loadOtherHalfAcrossChunkBorder();
         BlockState chestState = location.getBlock().getState();
         if (chestState instanceof Chest && ((Chest) chestState).getInventory() instanceof DoubleChestInventory)
             doubleChest = true;
+        calculateCenterLocation(chestState);
     }
 
-    private void calculateCenterLocation() {
-        BlockState chestState = location.getBlock().getState();
-
+    private void calculateCenterLocation(BlockState chestState) {
         if (chestState instanceof Chest chest) {
             if (chest.getInventory() instanceof DoubleChestInventory doubleChestInventory) {
                 // Get the locations of both chest halves
@@ -291,8 +293,7 @@ public class ResurrectionChestObject implements PersistentObject {
 
     private void loadChestState() {
         clearCachedBlocks();
-        setIsDoubleChest();
-        calculateCenterLocation();
+        loadChestShape();
     }
 
     public boolean markTrackedBlocks() {
@@ -359,8 +360,10 @@ public class ResurrectionChestObject implements PersistentObject {
             return false;
 
         loadOtherHalfAcrossChunkBorder();
-        Block primaryBlock = location.getBlock();
-        if (!isTrackedChest(primaryBlock) || !(primaryBlock.getState() instanceof Chest chest))
+        BlockState primaryState = location.getBlock().getState();
+        if (primaryState.getType() != Material.CHEST ||
+                !mayTrustTrackedLocation(primaryState, "chest") ||
+                !(primaryState instanceof Chest chest))
             return false;
 
         if (!(chest.getInventory() instanceof DoubleChestInventory doubleChestInventory))
@@ -371,32 +374,50 @@ public class ResurrectionChestObject implements PersistentObject {
     }
 
     private boolean mayTrustTrackedLocation(Block block, String type) {
-        TrackingState state = trackingState(block, type);
+        return mayTrustTrackedLocation(block == null ? null : block.getState(), type);
+    }
+
+    private boolean mayTrustTrackedLocation(BlockState blockState, String type) {
+        TrackingState state = trackingState(blockState, type);
         if (state == TrackingState.MATCH) return true;
         if (state == TrackingState.CONFLICT) return false;
         return DefaultConfig.enableHighCompatibility;
     }
 
     private TrackingState trackingState(Block block, String type) {
-        if (block == null || !(block.getState() instanceof TileState tileState))
-            return TrackingState.ABSENT;
-        String owner = tileState.getPersistentDataContainer().get(
-                ownerKey(), org.bukkit.persistence.PersistentDataType.STRING);
-        String blockType = tileState.getPersistentDataContainer().get(
-                blockTypeKey(), org.bukkit.persistence.PersistentDataType.STRING);
-        if (owner == null && blockType == null) return TrackingState.ABSENT;
-        if (uuid.toString().equals(owner) && type.equals(blockType)) return TrackingState.MATCH;
+        return trackingState(block == null ? null : block.getState(), type);
+    }
+
+    private TrackingState trackingState(BlockState blockState, String type) {
+        TrackedTag tag = TrackedTag.read(blockState);
+        if (tag == null) return TrackingState.ABSENT;
+        if (uuid.toString().equals(tag.owner()) && type.equals(tag.blockType())) return TrackingState.MATCH;
         return TrackingState.CONFLICT;
     }
 
     public static boolean hasTrackedChestConflict(Block block, UUID prospectiveOwner) {
-        if (block == null || !(block.getState() instanceof TileState tileState)) return false;
-        String owner = tileState.getPersistentDataContainer().get(
-                ownerKey(), org.bukkit.persistence.PersistentDataType.STRING);
-        String blockType = tileState.getPersistentDataContainer().get(
-                blockTypeKey(), org.bukkit.persistence.PersistentDataType.STRING);
-        if (owner == null && blockType == null) return false;
-        return !prospectiveOwner.toString().equals(owner) || !"chest".equals(blockType);
+        TrackedTag tag = TrackedTag.read(block == null ? null : block.getState());
+        if (tag == null) return false;
+        return !prospectiveOwner.toString().equals(tag.owner()) || !"chest".equals(tag.blockType());
+    }
+
+    /**
+     * The owner and block type stored on a tracked chest or sign.
+     */
+    private record TrackedTag(String owner, String blockType) {
+        /**
+         * @return the stored tag, or null when the block is not a tile entity or
+         * carries neither value
+         */
+        private static TrackedTag read(BlockState blockState) {
+            if (!(blockState instanceof TileState tileState)) return null;
+            String owner = tileState.getPersistentDataContainer().get(
+                    ownerKey(), org.bukkit.persistence.PersistentDataType.STRING);
+            String blockType = tileState.getPersistentDataContainer().get(
+                    blockTypeKey(), org.bukkit.persistence.PersistentDataType.STRING);
+            if (owner == null && blockType == null) return null;
+            return new TrackedTag(owner, blockType);
+        }
     }
 
     private boolean authorizeLoadedTrackedChest() {
@@ -418,12 +439,19 @@ public class ResurrectionChestObject implements PersistentObject {
         CONFLICT
     }
 
+    // Created on first use: MetadataHandler.PLUGIN is null when the class loads.
+    // The namespace is the plugin name, so the keys stay valid across reloads.
+    private static NamespacedKey cachedOwnerKey;
+    private static NamespacedKey cachedBlockTypeKey;
+
     private static NamespacedKey ownerKey() {
-        return new NamespacedKey(MetadataHandler.PLUGIN, "resurrectionchest_owner");
+        if (cachedOwnerKey == null) cachedOwnerKey = new NamespacedKey(MetadataHandler.PLUGIN, "resurrectionchest_owner");
+        return cachedOwnerKey;
     }
 
     private static NamespacedKey blockTypeKey() {
-        return new NamespacedKey(MetadataHandler.PLUGIN, "resurrectionchest_block_type");
+        if (cachedBlockTypeKey == null) cachedBlockTypeKey = new NamespacedKey(MetadataHandler.PLUGIN, "resurrectionchest_block_type");
+        return cachedBlockTypeKey;
     }
 
     private void clearCachedBlocks() {
