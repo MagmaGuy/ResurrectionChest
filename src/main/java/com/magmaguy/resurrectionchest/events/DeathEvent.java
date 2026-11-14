@@ -15,9 +15,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.player.PlayerExpChangeEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -31,7 +28,6 @@ import java.util.UUID;
 
 public class DeathEvent implements Listener {
     private final Map<UUID, Integer> pendingExperience = new HashMap<>();
-    private final Map<UUID, Integer> currentExperience = new HashMap<>();
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
@@ -100,12 +96,11 @@ public class DeathEvent implements Listener {
         if (DefaultConfig.storeXP) {
             if (!event.getKeepLevel()) {
                 UUID playerUuid = player.getUniqueId();
-                int playerExperience = getCurrentExperience(player);
+                int playerExperience = Math.max(0, player.getTotalExperience());
                 double retainedRatio = DefaultConfig.xpPercentage;
                 int retainedExperience =
                         clampExperience(Math.round(playerExperience * retainedRatio));
                 pendingExperience.merge(playerUuid, retainedExperience, DeathEvent::addExperience);
-                currentExperience.put(playerUuid, 0);
                 event.setDroppedExp(0);
             }
         }
@@ -125,7 +120,6 @@ public class DeathEvent implements Listener {
         if (!isResurrectionChestInventory(event.getInventory(), resurrectionChest.getLocation())) return;
 
         player.giveExp(experience);
-        currentExperience.put(playerUuid, Math.max(0, player.getTotalExperience()));
         pendingExperience.remove(playerUuid);
     }
 
@@ -162,38 +156,6 @@ public class DeathEvent implements Listener {
                 first.getBlockX() == second.getBlockX() &&
                 first.getBlockY() == second.getBlockY() &&
                 first.getBlockZ() == second.getBlockZ();
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onPlayerLogin(PlayerJoinEvent event) {
-        currentExperience.put(event.getPlayer().getUniqueId(), Math.max(0, event.getPlayer().getTotalExperience()));
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onExpChange(PlayerExpChangeEvent event) {
-        if (event.getPlayer().isDead()) return;
-        // Minecraft fires this event before applying an orb's final (possibly plugin-adjusted)
-        // amount. Track the projected value so a later death sees the XP that was actually awarded.
-        long projectedExperience = (long) event.getPlayer().getTotalExperience() + event.getAmount();
-        currentExperience.put(event.getPlayer().getUniqueId(), clampExperience(projectedExperience));
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        currentExperience.remove(event.getPlayer().getUniqueId());
-    }
-
-    private int getCurrentExperience(Player player) {
-        UUID playerUuid = player.getUniqueId();
-        int observedExperience = Math.max(0, player.getTotalExperience());
-        Integer trackedExperience = currentExperience.get(playerUuid);
-
-        // Direct API changes do not necessarily emit PlayerExpChangeEvent, so the live
-        // player state wins whenever it has diverged from the event-driven ledger.
-        if (trackedExperience == null || trackedExperience != observedExperience)
-            currentExperience.put(playerUuid, observedExperience);
-
-        return observedExperience;
     }
 
     private static int addExperience(int first, int second) {
