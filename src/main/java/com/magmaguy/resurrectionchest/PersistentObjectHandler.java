@@ -203,6 +203,10 @@ public class PersistentObjectHandler {
             UUID worldId = event.getWorld().getUID();
             int chunkX = event.getChunk().getX();
             int chunkZ = event.getChunk().getZ();
+            // Skip scheduling for chunks without objects. An object registered
+            // here after this event finds the chunk unloaded and starts
+            // unloaded, so the next-tick pass would have nothing to do for it.
+            if (!CHUNK_OBJECTS.containsKey(new ChunkKey(worldId, chunkX, chunkZ))) return;
             Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
                 World liveWorld = Bukkit.getWorld(worldId);
                 // A world unload owns the broader transition. If the world is
