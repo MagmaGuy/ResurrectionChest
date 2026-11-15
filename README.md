@@ -18,7 +18,7 @@
 * **Never Lose Your Gear Again!** Set up death chests that automatically collect your items when you die — no more dangerous retrieval runs, or worse, losing items in inaccessible places!
 * **Simple Setup!** Just place a chest, add a sign with `[deathchest]`, and your gear is safe!
 * **Custom Models!** This plugin has [**FreeMinecraftModels**](https://nightbreak.io/plugin/freeminecraftmodels/) integration for stunning visual upgrades!
-* **Premium & Free Model Packs!** Choose from [**beautiful wooden chests (free DLC)**](https://nightbreak.io/plugin/resurrectionchest/#wooden-chest) or upgrade to [**premium chests**](https://nightbreak.io/plugin/resurrectionchest/#angelic-chest) for amazing designs!
+* **Premium & Free Model Packs!** Choose from [**beautiful wooden chests (free DLC)**](https://nightbreak.io/content/wooden-chest/) or upgrade to [**premium chests**](https://nightbreak.io/content/angelic-chest/) for amazing designs!
 * **Permission-Based Models!** Control which players get access to different chest designs!
 * **Double Chest Support!** Works with single chests and double chests!
 * **Plugin Compatibility!** Designed to work seamlessly with protection plugins and other server systems!
@@ -52,10 +52,10 @@
 # 🟠 Additional Downloads
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/resurrectionchest/#wooden-chest">
+  <a href="https://nightbreak.io/content/wooden-chest/">
     <img src="https://i.postimg.cc/KYgF3PCt/Group-7091.png" alt="Wooden Chest" width="400"/>
   </a>
-  <a href="https://nightbreak.io/plugin/resurrectionchest/#angelic-chest">
+  <a href="https://nightbreak.io/content/angelic-chest/">
     <img src="https://i.postimg.cc/Bn7QKQbZ/Group-7092.png" alt="Angelic Chest" width="400"/>
   </a>
 </p>
@@ -83,34 +83,34 @@ Admin commands use `resurrectionchest.*`, `resurrectionchest.setup` and `resurre
 # 🟠 View More by Magmaguy!
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/elitemobs">
+  <a href="https://nightbreak.io/plugin/elitemobs/">
     <img src="https://i.postimg.cc/zXQRn1jD/Elite-Mobs.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/betterstructures">
+  <a href="https://nightbreak.io/plugin/betterstructures/">
     <img src="https://i.postimg.cc/3rVK1rPq/Better-Structures.png" width="300"/>
   </a>
 </p>
 <p align="center">
-  <a href="https://nightbreak.io/plugin/extractioncraft">
+  <a href="https://nightbreak.io/plugin/extractioncraft/">
     <img src="https://i.postimg.cc/gjV6VMYz/extractioncraft.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/eternaltd">
+  <a href="https://nightbreak.io/plugin/eternaltd/">
     <img src="https://i.postimg.cc/Kjf8cCGM/ETD.png" width="300"/>
   </a>
 </p>
 <p align="center">
-  <a href="https://nightbreak.io/plugin/resourcepackmanager">
+  <a href="https://nightbreak.io/plugin/resourcepackmanager/">
     <img src="https://i.postimg.cc/Y0GdtBfX/Resource-Pack-Manager.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/freeminecraftmodels">
+  <a href="https://nightbreak.io/plugin/freeminecraftmodels/">
     <img src="https://i.postimg.cc/0Qxv6ZHd/FMM.png" width="300"/>
   </a>
 </p>
 <p align="center">
-  <a href="https://nightbreak.io/plugin/betterfood">
+  <a href="https://nightbreak.io/plugin/betterfood/">
     <img src="https://i.postimg.cc/JzcDSB80/Better-Food.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/resurrectionchest">
+  <a href="https://nightbreak.io/plugin/resurrectionchest/">
     <img src="https://i.imgur.com/qpgXCge.png" width="300"/>
   </a>
 </p>
