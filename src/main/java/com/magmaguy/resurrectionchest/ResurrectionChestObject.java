@@ -537,7 +537,7 @@ public class ResurrectionChestObject implements PersistentObject {
         if (!CustomModel.FMMIsEnabled()) return;
         if (modelName.equals(ChestModels.NONE)) return;
         String finalModelName = ChestModels.resolve(modelName, isDoubleChest(),
-                SeasonalChestModels.christmasActive(), FileModelConverter::containsModel);
+                name -> FileModelConverter.containsModel(name) && SeasonalChestModels.allowed(name));
         if (finalModelName == null) return;
         customModel = CustomModel.CreateChestProp(centerLocation, this, finalModelName);
     }

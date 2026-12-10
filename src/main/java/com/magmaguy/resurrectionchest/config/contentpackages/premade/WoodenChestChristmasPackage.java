@@ -1,5 +1,6 @@
 package com.magmaguy.resurrectionchest.config.contentpackages.premade;
 
+import com.magmaguy.magmacore.seasonal.Seasons;
 import com.magmaguy.resurrectionchest.config.contentpackages.ContentPackageConfigFields;
 
 import java.util.List;
@@ -19,5 +20,7 @@ public class WoodenChestChristmasPackage extends ContentPackageConfigFields {
                 "resurrectionchest_free_single_christmas",
                 "resurrectionchest_free_double_christmas"));
         setCategory(Category.FREE);
+        // Used only from December 1 to January 1 unless the server changes it in seasonal.yml.
+        setSeason(Seasons.CHRISTMAS.id());
     }
 }

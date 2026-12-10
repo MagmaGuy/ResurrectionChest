@@ -160,6 +160,35 @@ public class RCPackage extends AbstractNightbreakContentPackage {
     }
 
     @Override
+    public String getSeasonId() {
+        return contentPackageConfigFields.getSeason();
+    }
+
+    @Override
+    public String getSeasonalKey() {
+        String filename = contentPackageConfigFields.getFilename();
+        return filename.endsWith(".yml") ? filename.substring(0, filename.length() - 4) : filename;
+    }
+
+    /**
+     * The registered package whose prefixes claim {@code modelName} with the longest match, or null. Model files are
+     * named after their model, so this is the package a model came from.
+     */
+    public static RCPackage ownerOfModel(String modelName) {
+        RCPackage owner = null;
+        int longest = -1;
+        for (RCPackage rcPackage : rcPackages.values()) {
+            int length = PackageFileOwnership.longestMatchingPrefix(modelName,
+                    rcPackage.getContentPackageConfigFields().getContentFilePrefixes());
+            if (length > longest) {
+                longest = length;
+                owner = rcPackage;
+            }
+        }
+        return owner;
+    }
+
+    @Override
     public String getNightbreakSlug() {
         return contentPackageConfigFields.getNightbreakSlug();
     }

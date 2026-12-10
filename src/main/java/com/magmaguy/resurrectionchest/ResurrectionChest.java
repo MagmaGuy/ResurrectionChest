@@ -143,6 +143,7 @@ public class ResurrectionChest extends JavaPlugin {
 
         initializationContext.step("Content Packages");
         new ContentPackageConfig();
+        com.magmaguy.resurrectionchest.content.SeasonalChestModels.registerPackages();
     }
 
     private void syncInitialization(PluginInitializationContext initializationContext) {
@@ -174,6 +175,7 @@ public class ResurrectionChest extends JavaPlugin {
                 ReloadCommand::reload);
 
         com.magmaguy.resurrectionchest.thirdparty.FreeMinecraftModelsSync.initialize();
+        com.magmaguy.resurrectionchest.content.SeasonalChestModels.start();
         initializationContext.step("Death Chests");
         ResurrectionChestObject.initializeConfigDeathchests();
         ResurrectionChestObject.startClock();

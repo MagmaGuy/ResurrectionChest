@@ -26,6 +26,13 @@ public class ContentPackageConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private Category category = Category.FREE;
+    /**
+     * The season this package belongs to (MagmaCore {@code Seasons}), or null. Premade packages set it in code; a
+     * downloaded package file replaces the saved one, so the compiled value is the default when the file has none.
+     */
+    @Getter
+    @Setter
+    private String season = null;
 
     public ContentPackageConfigFields(String filename,
                                       boolean isEnabled,
@@ -59,6 +66,7 @@ public class ContentPackageConfigFields extends CustomConfigFields {
         this.nightbreakSlug = processString("nightbreakSlug", nightbreakSlug, null, false);
         this.contentFilePrefixes = processStringList("contentFilePrefixes", contentFilePrefixes, List.of(folderName), false);
         this.category = processEnum("category", category, Category.FREE, Category.class, false);
+        this.season = processString("season", season, season, false);
     }
 
     public enum Category {

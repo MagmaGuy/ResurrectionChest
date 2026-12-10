@@ -11,10 +11,10 @@ import java.util.function.Predicate;
  * <p>
  * Order for a chest of size S (single or double):
  * <ol>
- *     <li>angelic base: {@code resurrectionchest_angelic_S_christmas} (Christmas only), {@code resurrectionchest_angelic_S},</li>
- *     <li>then, for both bases: {@code resurrectionchest_free_S_christmas} (Christmas only), {@code resurrectionchest_free_S}.</li>
+ *     <li>angelic base: {@code resurrectionchest_angelic_S_christmas}, {@code resurrectionchest_angelic_S},</li>
+ *     <li>then, for both bases: {@code resurrectionchest_free_S_christmas}, {@code resurrectionchest_free_S}.</li>
  * </ol>
- * The first model FreeMinecraftModels has loaded wins. An angelic chest whose angelic model is missing (for example
+ * The first usable model wins: loaded by FreeMinecraftModels and not from a seasonal package that is out of season. An angelic chest whose angelic model is missing (for example
  * the Christmas Angelic Chest ships no single yet, or Angelic Chest was uninstalled) shows the wooden look instead of
  * nothing.
  */
@@ -27,15 +27,15 @@ public final class ChestModels {
     private ChestModels() {
     }
 
-    public static List<String> candidates(String base, boolean doubleChest, boolean christmas) {
+    public static List<String> candidates(String base, boolean doubleChest) {
         List<String> names = new ArrayList<>();
         if (base == null || base.equals(NONE)) return names;
         String size = doubleChest ? "_double" : "_single";
         if (base.equals(PREMIUM_BASE)) {
-            addTier(names, PREMIUM_BASE + size, christmas);
-            addTier(names, FREE_BASE + size, christmas);
+            addTier(names, PREMIUM_BASE + size);
+            addTier(names, FREE_BASE + size);
         } else if (base.equals(FREE_BASE)) {
-            addTier(names, FREE_BASE + size, christmas);
+            addTier(names, FREE_BASE + size);
         } else {
             // A base this version does not know (hand-edited playerData): keep the old behaviour.
             names.add(base + size);
@@ -43,17 +43,17 @@ public final class ChestModels {
         return names;
     }
 
-    private static void addTier(List<String> names, String model, boolean christmas) {
-        if (christmas) names.add(model + CHRISTMAS_SUFFIX);
+    private static void addTier(List<String> names, String model) {
+        names.add(model + CHRISTMAS_SUFFIX);
         names.add(model);
     }
 
     /**
-     * @return the first candidate {@code loaded} accepts, or null when none is loaded
+     * @return the first candidate {@code usable} accepts, or null when none is
      */
-    public static String resolve(String base, boolean doubleChest, boolean christmas, Predicate<String> loaded) {
-        for (String name : candidates(base, doubleChest, christmas)) {
-            if (loaded.test(name)) return name;
+    public static String resolve(String base, boolean doubleChest, Predicate<String> usable) {
+        for (String name : candidates(base, doubleChest)) {
+            if (usable.test(name)) return name;
         }
         return null;
     }
