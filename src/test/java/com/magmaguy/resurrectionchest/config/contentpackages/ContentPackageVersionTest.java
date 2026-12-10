@@ -1,6 +1,8 @@
 package com.magmaguy.resurrectionchest.config.contentpackages;
 
+import com.magmaguy.resurrectionchest.config.contentpackages.premade.AngelicChestChristmasPackage;
 import com.magmaguy.resurrectionchest.config.contentpackages.premade.AngelicChestPackage;
+import com.magmaguy.resurrectionchest.config.contentpackages.premade.WoodenChestChristmasPackage;
 import com.magmaguy.resurrectionchest.config.contentpackages.premade.WoodenChestPackage;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,8 @@ class ContentPackageVersionTest {
     void packagesMatchThePublishedVersion() {
         assertEquals(1, load(new WoodenChestPackage(), null).getVersion());
         assertEquals(1, load(new AngelicChestPackage(), null).getVersion());
+        assertEquals(2, load(new WoodenChestChristmasPackage(), null).getVersion());
+        assertEquals(2, load(new AngelicChestChristmasPackage(), null).getVersion());
     }
 
     @Test

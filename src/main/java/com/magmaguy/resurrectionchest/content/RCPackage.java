@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,8 +105,22 @@ public class RCPackage extends AbstractNightbreakContentPackage {
     }
 
     private List<File> collectManagedEntries(File rootFolder) {
-        return NightbreakFileUtils.collectRecursiveFiles(rootFolder,
-                contentPackageConfigFields.getContentFilePrefixes());
+        List<String> ownPrefixes = contentPackageConfigFields.getContentFilePrefixes();
+        List<File> matches = NightbreakFileUtils.collectRecursiveFiles(rootFolder, ownPrefixes);
+        if (matches.isEmpty()) return matches;
+        // A broader prefix (resurrectionchest_free_) also matches a Christmas pack's files; leave those to the
+        // package whose prefix is longer.
+        List<List<String>> otherPrefixes = new ArrayList<>();
+        for (RCPackage other : rcPackages.values()) {
+            if (other == this) continue;
+            List<String> prefixes = other.getContentPackageConfigFields().getContentFilePrefixes();
+            if (prefixes != null) otherPrefixes.add(prefixes);
+        }
+        List<File> owned = new ArrayList<>(matches.size());
+        for (File file : matches) {
+            if (PackageFileOwnership.owns(file.getName(), ownPrefixes, otherPrefixes)) owned.add(file);
+        }
+        return owned;
     }
 
     @Override

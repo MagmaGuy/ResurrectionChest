@@ -3,6 +3,8 @@ package com.magmaguy.resurrectionchest;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.resurrectionchest.configs.DefaultConfig;
+import com.magmaguy.resurrectionchest.content.ChestModels;
+import com.magmaguy.resurrectionchest.content.SeasonalChestModels;
 import com.magmaguy.resurrectionchest.configs.PlayerDataConfig;
 import com.magmaguy.resurrectionchest.thirdparty.CustomModel;
 import lombok.Getter;
@@ -177,12 +179,13 @@ public class ResurrectionChestObject implements PersistentObject {
     }
 
     private String determineModelName(Player player) {
-        if (player.hasPermission("resurrectionchest.model.premium") && FileModelConverter.containsModel(DefaultConfig.premiumSingleDeathChestModelName)) {
-            return "resurrectionchest_angelic";
+        if (player.hasPermission("resurrectionchest.model.premium")
+                && ChestModels.premiumModelAvailable(DefaultConfig.premiumSingleDeathChestModelName, FileModelConverter::containsModel)) {
+            return ChestModels.PREMIUM_BASE;
         } else if (player.hasPermission("resurrectionchest.model.free")) {
-            return "resurrectionchest_free";
+            return ChestModels.FREE_BASE;
         }
-        return "none";
+        return ChestModels.NONE;
     }
 
     /**
@@ -532,8 +535,10 @@ public class ResurrectionChestObject implements PersistentObject {
      */
     private void spawnCustomModel() {
         if (!CustomModel.FMMIsEnabled()) return;
-        if (modelName.equals("none")) return;
-        String finalModelName = modelName + (isDoubleChest() ? "_double" : "_single");
+        if (modelName.equals(ChestModels.NONE)) return;
+        String finalModelName = ChestModels.resolve(modelName, isDoubleChest(),
+                SeasonalChestModels.christmasActive(), FileModelConverter::containsModel);
+        if (finalModelName == null) return;
         customModel = CustomModel.CreateChestProp(centerLocation, this, finalModelName);
     }
 
