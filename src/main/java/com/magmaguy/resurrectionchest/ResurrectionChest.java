@@ -21,8 +21,7 @@ import com.magmaguy.resurrectionchest.events.DeathChestConstructor;
 import com.magmaguy.resurrectionchest.events.DeathChestRemover;
 import com.magmaguy.resurrectionchest.events.DeathEvent;
 import com.magmaguy.resurrectionchest.listeners.ModelInstallationListener;
-import com.magmaguy.resurrectionchest.listeners.ResurrectionChestFirstTimeSetupWarner;
-import com.magmaguy.resurrectionchest.menus.ResurrectionChestFirstTimeSetupMenu;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetup;
 import com.magmaguy.resurrectionchest.menus.ResurrectionChestSetupMenu;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
@@ -158,7 +157,7 @@ public class ResurrectionChest extends JavaPlugin {
         this.getServer().getPluginManager().registerEvents(new DeathChestRemover(), this);
         this.getServer().getPluginManager().registerEvents(new DeathEvent(), this);
         this.getServer().getPluginManager().registerEvents(new PersistentObjectHandler.PersistentObjectHandlerEvents(), this);
-        this.getServer().getPluginManager().registerEvents(new ResurrectionChestFirstTimeSetupWarner(this), this);
+        NightbreakSetup.contribute(DefaultConfig::isSetupDone, ignored -> DefaultConfig.toggleSetupDone(true));
         this.getServer().getPluginManager().registerEvents(new ModelInstallationListener(), this);
 
         initializationContext.step("Commands");
@@ -170,7 +169,7 @@ public class ResurrectionChest extends JavaPlugin {
                 commandManager,
                 NIGHTBREAK_PLUGIN_SPEC,
                 ResurrectionChestSetupMenu::createMenu,
-                ResurrectionChestFirstTimeSetupMenu::createMenu,
+                NightbreakSetup::open,
                 () -> new java.util.ArrayList<>(RCPackage.getRcPackages().values()),
                 ReloadCommand::reload);
 
