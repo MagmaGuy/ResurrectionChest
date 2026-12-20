@@ -18,6 +18,7 @@ public class ResurrectionChestCommand extends AdvancedCommand {
 
     @Override
     public void execute(CommandData commandData) {
+        if (com.magmaguy.magmacore.nightbreak.NightbreakSetup.openGuide(commandData.getCommandSender(), false)) return;
         Logger.sendMessage(commandData.getCommandSender(), "ResurrectionChest stores a player's dropped items inside a death chest instead of scattering them on the ground.");
         Logger.sendMessage(commandData.getCommandSender(), "The plugin works with vanilla chests by default, and optional content can add custom chest models through FreeMinecraftModels.");
         Logger.sendMessage(commandData.getCommandSender(), "Use &2/resurrectionchest setup &fto manage chest packs, plugin updates, and update settings.");
