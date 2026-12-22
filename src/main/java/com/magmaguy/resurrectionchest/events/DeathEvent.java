@@ -95,7 +95,7 @@ public class DeathEvent implements Listener {
         if (DefaultConfig.storeXP) {
             if (!event.getKeepLevel()) {
                 UUID playerUuid = player.getUniqueId();
-                int playerExperience = Math.max(0, player.getTotalExperience());
+                long playerExperience = heldExperience(player);
                 double retainedRatio = DefaultConfig.xpPercentage;
                 int retainedExperience =
                         clampExperience(Math.round(playerExperience * retainedRatio));
@@ -164,6 +164,27 @@ public class DeathEvent implements Listener {
                 first.getBlockX() == second.getBlockX() &&
                 first.getBlockY() == second.getBlockY() &&
                 first.getBlockZ() == second.getBlockZ();
+    }
+
+    /**
+     * The points that the player's level and progress are worth. The server's total experience
+     * can't be used here: it doesn't go down when levels are spent on enchanting or anvils.
+     */
+    private static long heldExperience(Player player) {
+        double level = Math.max(0, player.getLevel());
+        double levelStart;
+        double toNextLevel;
+        if (level < 16) {
+            levelStart = level * level + 6 * level;
+            toNextLevel = 2 * level + 7;
+        } else if (level < 31) {
+            levelStart = 2.5 * level * level - 40.5 * level + 360;
+            toNextLevel = 5 * level - 38;
+        } else {
+            levelStart = 4.5 * level * level - 162.5 * level + 2220;
+            toNextLevel = 9 * level - 158;
+        }
+        return Math.round(levelStart + toNextLevel * player.getExp());
     }
 
     private static int addExperience(int first, int second) {

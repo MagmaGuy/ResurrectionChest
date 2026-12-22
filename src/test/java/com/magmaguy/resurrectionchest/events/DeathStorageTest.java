@@ -27,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -145,6 +146,62 @@ class DeathStorageTest {
         assertEquals(75, player.getTotalExperience());
     }
 
+    @ParameterizedTest(name = "level {0} holds {1} points")
+    @CsvSource({"0, 0", "1, 7", "15, 315", "16, 352", "30, 1395", "31, 1507", "100, 30970"})
+    void storedExperienceIsWhatThePlayerHoldsAndSurvivesTheRoundTrip(int level, int points) {
+        DefaultConfig.xpPercentage = 1;
+        if (level > 0) {
+            player.setLevel(level - 1);
+            int cost = player.getExpToLevel();
+            assertStoredAndReturned(level - 1, (cost - 1F) / cost, points - 1);
+        }
+        assertStoredAndReturned(level, 0, points);
+        player.setLevel(level);
+        assertStoredAndReturned(level, 1F / player.getExpToLevel(), points + 1);
+    }
+
+    private void assertStoredAndReturned(int level, float progress, int points) {
+        player.setLevel(level);
+        player.setExp(progress);
+        // Points earned and spent earlier in this life still count here.
+        player.setTotalExperience(points + 5000);
+        server.getPluginManager().callEvent(death());
+        assertEquals(points, PlayerDataConfig.getPendingExperience(player.getUniqueId()));
+        holdNoExperience();
+        player.openInventory(chest.getInventory());
+        // giveExp adds up fractions of a level, so a full level can come back as 0.9999 of it.
+        assertEquals(level + progress, player.getLevel() + player.getExp(), 0.001F);
+        assertEquals(points, player.getTotalExperience());
+        player.closeInventory();
+    }
+
+    @Test
+    void levelsSpentOnEnchantingAreNotPaidBack() {
+        player.giveExp(1395);
+        assertEquals(30, player.getLevel());
+        // Enchanting and anvils take levels and leave the total untouched.
+        player.setLevel(0);
+        player.setExp(0);
+        player.setTotalExperience(1395);
+        server.getPluginManager().callEvent(death());
+        assertEquals(0, PlayerDataConfig.getPendingExperience(player.getUniqueId()));
+    }
+
+    @Test
+    void levelsGrantedWithoutPointsAreStored() {
+        player.setLevel(30);
+        player.setTotalExperience(0);
+        server.getPluginManager().callEvent(death());
+        assertEquals(1046, PlayerDataConfig.getPendingExperience(player.getUniqueId()));
+    }
+
+    @Test
+    void absurdLevelsDoNotOverflowTheStoredExperience() {
+        player.setLevel(Integer.MAX_VALUE);
+        server.getPluginManager().callEvent(death());
+        assertEquals(Integer.MAX_VALUE, PlayerDataConfig.getPendingExperience(player.getUniqueId()));
+    }
+
     @Test
     void overflowLeavesOnlyTheUnstoredRemainderInDeathDrops() {
         for (int slot = 0; slot < 26; slot++) chest.getInventory().setItem(slot, new ItemStack(Material.COBBLESTONE, 64));
@@ -178,6 +235,12 @@ class DeathStorageTest {
         assertEquals(50, death.getDroppedExp());
         assertTrue(((Chest) chest.getBlock().getState()).getInventory().isEmpty());
         if (reason.equals("replaced-chest")) assertNull(ResurrectionChestObject.getResurrectionChest(player));
+    }
+
+    private void holdNoExperience() {
+        player.setTotalExperience(0);
+        player.setLevel(0);
+        player.setExp(0);
     }
 
     private PlayerDeathEvent death(ItemStack... drops) {
