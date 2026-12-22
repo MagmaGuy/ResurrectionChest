@@ -246,6 +246,29 @@ class DeathStorageTest {
     }
 
     @Test
+    void aDeathAnotherPluginCancelsStoresNothing() {
+        player.giveExp(100);
+        ItemStack diamonds = new ItemStack(Material.DIAMOND, 2);
+        PlayerDeathEvent death = death(diamonds);
+        death.setCancelled(true);
+        server.getPluginManager().callEvent(death);
+        assertEquals(List.of(diamonds), death.getDrops());
+        assertTrue(((Chest) chest.getBlock().getState()).getInventory().isEmpty());
+        assertNull(PlayerDataConfig.getPendingExperience(player.getUniqueId()));
+    }
+
+    @Test
+    void deathsBeforeTheChestIsOpenedAddUp() {
+        for (int points : new int[]{100, 1395, 20}) {
+            holdNoExperience();
+            player.giveExp(points);
+            server.getPluginManager().callEvent(death());
+        }
+        // 75% of 100, 1395 and 20, each rounded on its own.
+        assertEquals(75 + 1046 + 15, PlayerDataConfig.getPendingExperience(player.getUniqueId()));
+    }
+
+    @Test
     void overflowLeavesOnlyTheUnstoredRemainderInDeathDrops() {
         for (int slot = 0; slot < 26; slot++) chest.getInventory().setItem(slot, new ItemStack(Material.COBBLESTONE, 64));
         chest.getInventory().setItem(26, new ItemStack(Material.DIAMOND, 63));

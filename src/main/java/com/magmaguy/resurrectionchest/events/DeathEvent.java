@@ -28,7 +28,8 @@ import java.util.UUID;
 
 public class DeathEvent implements Listener {
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    // On Paper another plugin can cancel a death. The player keeps everything then, so nothing may be stored.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
 
         if (DefaultConfig.blacklistedWorlds.contains(event.getEntity().getWorld().getName())) return;
