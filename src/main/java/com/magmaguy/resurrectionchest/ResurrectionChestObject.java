@@ -589,12 +589,13 @@ public class ResurrectionChestObject implements PersistentObject {
     }
 
     private void tick() {
+        // Ticking never reactivates a registration, so an unloaded one needs no chunk lookup.
+        if (!isLoaded) return;
         //prevent ticking if the chunk is not loaded
         if (!locationWorldAndChunkAreLoaded()) {
             isLoaded = false;
             return;
         }
-        if (!isLoaded) return;
         doParticleEffects();
     }
 
