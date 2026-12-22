@@ -230,6 +230,21 @@ class DeathStorageTest {
         assertTrue(kept.hasUsableTrackedChest());
     }
 
+    /** The owner can move on while the world of the old chest is unloaded, which leaves the sign standing. */
+    @Test
+    void anOldSignOnAnAbandonedChestDoesNotCostTheNextOwnerTheirChest() {
+        ResurrectionChestObject.getResurrectionChests().clear();
+        PlayerDataConfig.removePlayerData(player.getUniqueId());
+        assertEquals(Material.OAK_WALL_SIGN, chest.getBlock().getRelative(BlockFace.NORTH).getType());
+        player = server.addPlayer();
+        player.addAttachment(ResurrectionChest.plugin, "resurrectionchest.use", true);
+        assertFalse(placeSign(chest.getLocation(), 0).isCancelled());
+        ResurrectionChestObject claimed = ResurrectionChestObject.getResurrectionChest(player);
+        assertNotNull(claimed);
+        assertTrue(claimed.hasUsableTrackedChest());
+        assertTrue(claimed.isTrackedSign(chest.getBlock().getRelative(BlockFace.NORTH)));
+    }
+
     @Test
     void overflowLeavesOnlyTheUnstoredRemainderInDeathDrops() {
         for (int slot = 0; slot < 26; slot++) chest.getInventory().setItem(slot, new ItemStack(Material.COBBLESTONE, 64));

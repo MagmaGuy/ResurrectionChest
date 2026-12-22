@@ -409,11 +409,23 @@ public class ResurrectionChestObject implements PersistentObject {
      * its owner has no chest registered here anymore, so another player can claim the chest.
      */
     public static void releaseAbandonedChest(Block block) {
+        releaseAbandonedBlock(block, block);
+    }
+
+    /**
+     * The former owner's sign can still be on the chest, and its tag would refuse the new claim. Not done
+     * during the SignChangeEvent, because that sign can be the one the player is writing on.
+     */
+    public void releaseAbandonedSigns() {
+        for (Location sign : getAllSigns()) releaseAbandonedBlock(sign.getBlock(), location.getBlock());
+    }
+
+    private static void releaseAbandonedBlock(Block block, Block chest) {
         if (!(block.getState() instanceof TileState tileState)) return;
         TrackedTag tag = TrackedTag.read(tileState);
         if (tag == null) return;
         for (ResurrectionChestObject registration : resurrectionChests.values()) {
-            if (registration.uuid.toString().equals(tag.owner()) && registration.usesChest(block)) return;
+            if (registration.uuid.toString().equals(tag.owner()) && registration.usesChest(chest)) return;
         }
         tileState.getPersistentDataContainer().remove(ownerKey());
         tileState.getPersistentDataContainer().remove(blockTypeKey());

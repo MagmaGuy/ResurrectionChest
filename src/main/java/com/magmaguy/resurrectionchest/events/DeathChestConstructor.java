@@ -88,6 +88,7 @@ public class DeathChestConstructor implements Listener {
                 new ResurrectionChestObject(pendingCreation.player(), pendingCreation.spawnLocation());
         Bukkit.getScheduler().runTask(ResurrectionChest.plugin, () -> {
             if (!resurrectionChestObject.isCurrentRegistration()) return;
+            resurrectionChestObject.releaseAbandonedSigns();
             if (!resurrectionChestObject.markTrackedBlocks()) {
                 ResurrectionChest.plugin.getLogger().warning(
                         "Could not claim the new ResurrectionChest because its block ownership tags conflict.");
