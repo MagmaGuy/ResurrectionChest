@@ -203,6 +203,34 @@ class DeathStorageTest {
     }
 
     @Test
+    void aChestItsOwnerGaveUpCanBeClaimedBySomeoneElse() {
+        PlayerMock formerOwner = player;
+        ResurrectionChestObject.getResurrectionChest(formerOwner).remove();
+        player = server.addPlayer();
+        player.addAttachment(ResurrectionChest.plugin, "resurrectionchest.use", true);
+        assertFalse(placeSign(chest.getLocation(), 0).isCancelled());
+        ResurrectionChestObject claimed = ResurrectionChestObject.getResurrectionChest(player);
+        assertNotNull(claimed);
+        assertTrue(claimed.hasUsableTrackedChest());
+        assertNull(ResurrectionChestObject.getResurrectionChest(formerOwner));
+    }
+
+    @Test
+    void aChestItsOwnerReplacedElsewhereCanBeClaimedBySomeoneElse() {
+        Location replacement = chest.getLocation().clone().add(3, 0, 0);
+        replacement.getBlock().setType(Material.CHEST);
+        assertFalse(placeSign(replacement, 0).isCancelled());
+        ResurrectionChestObject kept = ResurrectionChestObject.getResurrectionChest(player);
+        player = server.addPlayer();
+        player.addAttachment(ResurrectionChest.plugin, "resurrectionchest.use", true);
+        assertFalse(placeSign(chest.getLocation(), 0).isCancelled());
+        ResurrectionChestObject claimed = ResurrectionChestObject.getResurrectionChest(player);
+        assertNotNull(claimed);
+        assertTrue(claimed.hasUsableTrackedChest());
+        assertTrue(kept.hasUsableTrackedChest());
+    }
+
+    @Test
     void overflowLeavesOnlyTheUnstoredRemainderInDeathDrops() {
         for (int slot = 0; slot < 26; slot++) chest.getInventory().setItem(slot, new ItemStack(Material.COBBLESTONE, 64));
         chest.getInventory().setItem(26, new ItemStack(Material.DIAMOND, 63));

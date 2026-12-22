@@ -405,6 +405,30 @@ public class ResurrectionChestObject implements PersistentObject {
     }
 
     /**
+     * Removing a registration leaves the owner tag on the chest block. This drops that tag once
+     * its owner has no chest registered here anymore, so another player can claim the chest.
+     */
+    public static void releaseAbandonedChest(Block block) {
+        if (!(block.getState() instanceof TileState tileState)) return;
+        TrackedTag tag = TrackedTag.read(tileState);
+        if (tag == null) return;
+        for (ResurrectionChestObject registration : resurrectionChests.values()) {
+            if (registration.uuid.toString().equals(tag.owner()) && registration.usesChest(block)) return;
+        }
+        tileState.getPersistentDataContainer().remove(ownerKey());
+        tileState.getPersistentDataContainer().remove(blockTypeKey());
+        tileState.update(true, false);
+    }
+
+    private boolean usesChest(Block block) {
+        // The halves of a double chest touch, so a registration further away is not worth loading its chunk for.
+        if (!block.getWorld().equals(location.getWorld()) ||
+                block.getLocation().distanceSquared(location) > 1)
+            return false;
+        return getAllChests().stream().anyMatch(chestLocation -> sameBlock(chestLocation, block.getLocation()));
+    }
+
+    /**
      * The owner and block type stored on a tracked chest or sign.
      */
     private record TrackedTag(String owner, String blockType) {

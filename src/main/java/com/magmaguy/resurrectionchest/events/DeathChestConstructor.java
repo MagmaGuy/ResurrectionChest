@@ -113,6 +113,7 @@ public class DeathChestConstructor implements Listener {
     }
 
     private boolean isClaimedByAnotherPlayer(Location location, UUID playerUuid) {
+        ResurrectionChestObject.releaseAbandonedChest(location.getBlock());
         if (ResurrectionChestObject.hasTrackedChestConflict(location.getBlock(), playerUuid))
             return true;
         ResurrectionChestObject owner = ResurrectionChestObject.getResurrectionChest(location);
