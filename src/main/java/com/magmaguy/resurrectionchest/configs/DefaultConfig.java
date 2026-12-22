@@ -55,6 +55,19 @@ public class DefaultConfig extends ConfigurationFile {
         return configuredRatio;
     }
 
+    /**
+     * @return the particle, or null when the name is unknown or the particle can't be shown without
+     * extra data such as a color or a block, which this setting has no way to give
+     */
+    static Particle resolveParticle(String name) {
+        try {
+            Particle particle = Particle.valueOf(name);
+            return particle.getDataType() == Void.class ? particle : null;
+        } catch (Exception exception) {
+            return null;
+        }
+    }
+
     @Override
     public void initializeValues() {
         setupDone = ConfigurationEngine.setBoolean(fileConfiguration, "setupDone", false);
@@ -70,9 +83,8 @@ public class DefaultConfig extends ConfigurationFile {
         deathMessage = ConfigurationEngine.setString(fileConfiguration, "Death message", "&8[ResurrectionChest] &aYour items have been moved to your Death Chest!");
         enableParticleEffects = ConfigurationEngine.setBoolean(fileConfiguration, "Enable particle effects for death chests", true);
         particleEffect3 = ConfigurationEngine.setString(fileConfiguration, "Particle effect 3", "PORTAL");
-        try {
-            resolvedParticleEffect = Particle.valueOf(particleEffect3);
-        } catch (Exception exception) {
+        resolvedParticleEffect = resolveParticle(particleEffect3);
+        if (resolvedParticleEffect == null) {
             Logger.warn("Invalid particle effect \"" + particleEffect3 + "\" in \"Particle effect 3\"! Defaulting to PORTAL.");
             resolvedParticleEffect = Particle.PORTAL;
         }
