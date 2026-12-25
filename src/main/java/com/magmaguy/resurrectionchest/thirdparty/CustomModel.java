@@ -9,9 +9,7 @@ import com.magmaguy.resurrectionchest.MetadataHandler;
 import com.magmaguy.resurrectionchest.ResurrectionChestObject;
 import com.magmaguy.resurrectionchest.configs.DefaultConfig;
 import org.bukkit.*;
-import org.bukkit.block.Chest;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayList;
@@ -104,7 +102,7 @@ public class CustomModel {
                     // A Bedrock tap on the model arrives as an attack, so on Bedrock a plain tap opens the
                     // chest the way a Java right click does, and breaking it takes a sneaking tap.
                     if (BedrockChecker.isBedrock(player) && !player.isSneaking()) {
-                        openChest(player, chestLocation);
+                        openChest(player);
                         return;
                     }
                     // Check if player owns this chest
@@ -125,26 +123,11 @@ public class CustomModel {
                     resurrectionChestObject.remove();
                 })
                 // Right click callback - open the chest
-                .setRightClickCallback((player, entity) -> openChest(player, chestLocation));
+                .setRightClickCallback((player, entity) -> openChest(player));
     }
 
-    private void openChest(Player player, Location chestLocation) {
-        // Require the current registration's owner/type tags, not
-        // merely a replacement chest at the old coordinates.
-        if (!resurrectionChestObject.hasUsableTrackedChest()) {
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', DefaultConfig.chestMissingMessage));
-            return;
-        }
-
-        // Get the chest tile entity and open it
-        Chest chestBlock = (Chest) resurrectionChestObject.getLocation().getBlock().getState();
-        Inventory chestInventory = chestBlock.getInventory();
-
-        // Play chest open sound
-        player.playSound(chestLocation, Sound.BLOCK_CHEST_OPEN, 1.0f, 1.0f);
-
-        // Open the chest inventory
-        player.openInventory(chestInventory);
+    private void openChest(Player player) {
+        if (!ModelClick.open(player, resurrectionChestObject)) return;
 
         new BukkitRunnable() {
             int counter = 0;
