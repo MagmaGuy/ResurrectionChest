@@ -7,6 +7,7 @@ import com.magmaguy.resurrectionchest.configs.PlayerDataConfig;
 import com.magmaguy.resurrectionchest.ResurrectionChestObject;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
 import org.bukkit.block.DoubleChest;
@@ -27,6 +28,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public class DeathEvent implements Listener {
+    /** EliteMobs marks its items with this. It wears them down at a death itself and stops at their last point. */
+    private static final NamespacedKey ELITE_ITEM = NamespacedKey.fromString("elitemobs:elitemobsitem");
 
     // On Paper another plugin can cancel a death. The player keeps everything then, so nothing may be stored.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -212,11 +215,13 @@ public class DeathEvent implements Listener {
             ItemStack droppedItem = drops.get(dropIndex);
             if (!(droppedItem.getItemMeta() instanceof Damageable damageable))
                 continue;
+            if (damageable.getPersistentDataContainer().has(ELITE_ITEM)) continue;
 
             long damaged = (long) damageable.getDamage() +
                     durabilityPenalty;
-            int maximumDurability =
-                    droppedItem.getType().getMaxDurability();
+            // A data pack or another plugin can give an item a durability of its own.
+            int maximumDurability = damageable.hasMaxDamage() ? damageable.getMaxDamage()
+                    : droppedItem.getType().getMaxDurability();
             if (maximumDurability <= 0) continue;
             if (damaged >= maximumDurability) {
                 drops.remove(dropIndex);

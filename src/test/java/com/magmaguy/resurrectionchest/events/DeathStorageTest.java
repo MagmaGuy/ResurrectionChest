@@ -10,6 +10,7 @@ import com.magmaguy.resurrectionchest.configs.PlayerDataConfig;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Sign;
 import org.bukkit.block.BlockFace;
@@ -21,6 +22,7 @@ import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -243,6 +245,59 @@ class DeathStorageTest {
         assertNotNull(claimed);
         assertTrue(claimed.hasUsableTrackedChest());
         assertTrue(claimed.isTrackedSign(chest.getBlock().getRelative(BlockFace.NORTH)));
+    }
+
+    /** EliteMobs has already worn its items down at this death and stops at the last point, so they never break. */
+    @Test
+    void eliteArmorIsNotWornDownASecondTime() {
+        DefaultConfig.enableDurabilityLossOnDeath = true;
+        DefaultConfig.durabilityToLower = 100;
+        ItemStack elite = worn(Material.IRON_HELMET, 164, 0);
+        elite.editMeta(meta -> meta.getPersistentDataContainer()
+                .set(NamespacedKey.fromString("elitemobs:elitemobsitem"), PersistentDataType.STRING, ""));
+
+        assertEquals(elite, dieWearing(elite));
+    }
+
+    @ParameterizedTest(name = "{displayName} {0} with {1} of {2} used")
+    @CsvSource({"IRON_HELMET, 0, 0, 100", "IRON_HELMET, 64, 0, 164", "IRON_HELMET, 65, 0, gone", "NETHERITE_CHESTPLATE, 491, 0, 591",
+            "NETHERITE_CHESTPLATE, 492, 0, gone", "IRON_HELMET, 0, 90, gone"})
+    void ordinaryArmorLosesDurabilityUntilItIsWornOut(Material type, int used, int ownMaximum, String usedAfterwards) {
+        DefaultConfig.enableDurabilityLossOnDeath = true;
+        DefaultConfig.durabilityToLower = 100;
+
+        ItemStack stored = dieWearing(worn(type, used, ownMaximum));
+
+        assertEquals(usedAfterwards, stored == null ? "gone" : "" + ((Damageable) stored.getItemMeta()).getDamage());
+    }
+
+    /** 100 of 1000 used. MockBukkit caps the damage it keeps at an iron helmet's usual 165, so only the survival counts. */
+    @Test
+    void armorWithMoreDurabilityOfItsOwnIsNotDestroyedEarly() {
+        DefaultConfig.enableDurabilityLossOnDeath = true;
+        DefaultConfig.durabilityToLower = 100;
+
+        assertNotNull(dieWearing(worn(Material.IRON_HELMET, 100, 1000)));
+    }
+
+    /** Dies in this helmet or chestplate alone and returns what the chest holds of it. */
+    private ItemStack dieWearing(ItemStack armor) {
+        if (armor.getType().name().endsWith("HELMET")) player.getInventory().setHelmet(armor.clone());
+        else player.getInventory().setChestplate(armor.clone());
+        PlayerDeathEvent death = death(armor.clone());
+        server.getPluginManager().callEvent(death);
+        assertTrue(death.getDrops().isEmpty());
+        return chest.getInventory().getItem(0);
+    }
+
+    /** @param ownMaximum what a data pack or another plugin gave this one item, or 0 for the usual durability */
+    private static ItemStack worn(Material type, int used, int ownMaximum) {
+        ItemStack armor = new ItemStack(type);
+        Damageable meta = (Damageable) armor.getItemMeta();
+        if (ownMaximum > 0) meta.setMaxDamage(ownMaximum);
+        meta.setDamage(used);
+        armor.setItemMeta(meta);
+        return armor;
     }
 
     @Test
