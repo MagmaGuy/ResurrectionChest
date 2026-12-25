@@ -19,6 +19,8 @@ public class DeathChestRemover implements Listener {
         boolean chest = brokenBlock.getType().equals(Material.CHEST);
         boolean sign = brokenBlock.getType().toString().endsWith("_SIGN");
         if (!chest && !sign) return;
+        // Another plugin's sign on the chest, such as a lock, can go without ending the registration.
+        if (sign && !ResurrectionChestObject.isSetupSign(brokenBlock)) return;
 
         ResurrectionChestObject resurrectionChest = ResurrectionChestObject.getResurrectionChest(brokenBlock.getLocation());
         if (resurrectionChest == null) return;

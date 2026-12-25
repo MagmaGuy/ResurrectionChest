@@ -13,9 +13,11 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
+import org.bukkit.block.Sign;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.WallSign;
+import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
@@ -305,16 +307,13 @@ public class ResurrectionChestObject implements PersistentObject {
         List<Block> chestBlocks = getAllChests().stream()
                 .map(Location::getBlock)
                 .toList();
-        List<Block> signBlocks = getAllSigns().stream()
-                .map(Location::getBlock)
-                .toList();
+        List<Block> signBlocks = getSetupSigns();
         if (chestBlocks.isEmpty() || chestBlocks.stream().anyMatch(block ->
                 block.getType() != Material.CHEST ||
                         trackingState(block, "chest") == TrackingState.CONFLICT))
             return false;
         if (signBlocks.stream().anyMatch(block ->
-                !block.getType().toString().endsWith("_SIGN") ||
-                        trackingState(block, "sign") == TrackingState.CONFLICT))
+                trackingState(block, "sign") == TrackingState.CONFLICT))
             return false;
 
         for (Block block : chestBlocks) {
@@ -338,7 +337,28 @@ public class ResurrectionChestObject implements PersistentObject {
 
     public boolean isTrackedSign(Block block) {
         if (initialTrackingPending) return false;
-        return mayTrustTrackedLocation(block, "sign");
+        return isSetupSign(block) && mayTrustTrackedLocation(block, "sign");
+    }
+
+    /**
+     * Tells the sign that registered a chest from every other sign on it, such as BlockLocker's lock. The mark
+     * alone does not: up to 2.3.17 it went onto all of them. DeathChestConstructor leaves the first line empty and
+     * writes the name in dark purple below it, which still shows after an admin has changed that name.
+     */
+    public static boolean isSetupSign(Block block) {
+        if (block == null || !(block.getState() instanceof Sign sign)) return false;
+        String setupName = plainText(DefaultConfig.resurrectionChestSignName);
+        for (Side side : Side.values()) {
+            String name = sign.getSide(side).getLine(1);
+            if (sign.getSide(side).getLine(0).isEmpty() &&
+                    (name.startsWith(ChatColor.DARK_PURPLE.toString()) || plainText(name).equalsIgnoreCase(setupName)))
+                return true;
+        }
+        return false;
+    }
+
+    private static String plainText(String text) {
+        return ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', text));
     }
 
     /**
@@ -534,6 +554,10 @@ public class ResurrectionChestObject implements PersistentObject {
         return allSigns = signs;
     }
 
+    private List<Block> getSetupSigns() {
+        return getAllSigns().stream().map(Location::getBlock).filter(ResurrectionChestObject::isSetupSign).toList();
+    }
+
     public List<Location> getAllChests() {
         if (allChests != null) return allChests;
         loadOtherHalfAcrossChunkBorder();
@@ -617,7 +641,7 @@ public class ResurrectionChestObject implements PersistentObject {
     }
 
     /**
-     * Removes tracked signs attached to every known half of the chest. Cached
+     * Removes tracked setup signs from every known half of the chest. Cached
      * locations intentionally remain usable after a chest block disappears, so
      * the missing-chest cleanup path cannot leave orphaned signs behind.
      */
@@ -625,11 +649,8 @@ public class ResurrectionChestObject implements PersistentObject {
         if (location == null || location.getWorld() == null) return;
 
         clearCachedBlocks();
-        for (Location signLoc : getAllSigns()) {
-            Block signBlock = signLoc.getBlock();
-            if (!(signBlock.getBlockData() instanceof WallSign)) continue;
-            if (!mayTrustTrackedLocation(signBlock, "sign")) continue;
-            signBlock.setType(Material.AIR);
+        for (Block signBlock : getSetupSigns()) {
+            if (mayTrustTrackedLocation(signBlock, "sign")) signBlock.setType(Material.AIR);
         }
     }
 
@@ -675,9 +696,7 @@ public class ResurrectionChestObject implements PersistentObject {
         loadOtherHalfAcrossChunkBorder();
 
         int removedBlocks = 0;
-        for (Location signLocation : new ArrayList<>(getAllSigns())) {
-            Block signBlock = signLocation.getBlock();
-            if (!signBlock.getType().toString().endsWith("_SIGN")) continue;
+        for (Block signBlock : getSetupSigns()) {
             if (mayTrustTrackedLocation(signBlock, "sign")) {
                 signBlock.setType(Material.AIR);
                 removedBlocks++;

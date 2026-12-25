@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Chest;
+import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.WallSign;
@@ -21,6 +22,7 @@ import org.bukkit.damage.DamageType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -277,6 +279,93 @@ class DeathStorageTest {
         placeSign(free, 0);
 
         assertEquals(free.getBlock(), ResurrectionChestObject.getResurrectionChest(player).getLocation().getBlock());
+    }
+
+    /** BlockLocker's lock is a sign on the chest. Without it everybody can open the chest, and nobody tells its owner. */
+    @ParameterizedTest
+    @ValueSource(strings = {"another chest", "given up", "setup sign broken", "chest gone", "mark gone", "clear command"})
+    void theLockSignOutlivesTheRegistration(String end) {
+        Block lock = hangLockSign();
+        Block setupSign = chest.getBlock().getRelative(BlockFace.NORTH);
+        assertTrue(ResurrectionChestObject.getResurrectionChest(player).isTrackedSign(setupSign));
+
+        switch (end) {
+            case "another chest" -> {
+                Location next = chest.getLocation().clone().add(4, 0, 0);
+                next.getBlock().setType(Material.CHEST);
+                placeSign(next, 0);
+                assertEquals(next.getBlock(), ResurrectionChestObject.getResurrectionChest(player).getLocation().getBlock());
+            }
+            case "given up" -> ResurrectionChestObject.getResurrectionChest(player).remove();
+            case "setup sign broken" -> breakBlock(setupSign);
+            case "chest gone" -> {
+                chest.getBlock().setType(Material.AIR);
+                server.getPluginManager().callEvent(death(new ItemStack(Material.DIAMOND)));
+            }
+            case "mark gone" -> {
+                chest.getBlock().setType(Material.AIR);
+                chest.getBlock().setType(Material.CHEST);
+                ResurrectionChestObject.getResurrectionChest(player).refreshCustomModel();
+            }
+            default -> ResurrectionChestObject.clearAllTrackedBlocks();
+        }
+
+        assertEquals(Material.AIR, setupSign.getType());
+        assertEquals(Material.OAK_WALL_SIGN, lock.getType());
+        if (!end.equals("another chest")) assertNull(ResurrectionChestObject.getResurrectionChest(player));
+    }
+
+    @Test
+    void theLockSignStaysItsOwnersToEditAndBreak() {
+        Block lock = hangLockSign();
+        ResurrectionChestObject registration = ResurrectionChestObject.getResurrectionChest(player);
+
+        SignChangeEvent edit = new SignChangeEvent(lock, player,
+                List.of(Component.text("[Private]"), Component.text("Owner"), Component.text("Friend"), Component.empty()), Side.FRONT);
+        server.getPluginManager().callEvent(edit);
+        assertFalse(edit.isCancelled());
+
+        breakBlock(lock);
+        assertSame(registration, ResurrectionChestObject.getResurrectionChest(player));
+        assertTrue(registration.hasUsableTrackedChest());
+    }
+
+    @Test
+    void aSetupSignWithAFormerNameIsStillRemoved() {
+        DefaultConfig.resurrectionChestSignName = "[Grave]";
+
+        ResurrectionChestObject.getResurrectionChest(player).remove();
+
+        assertEquals(Material.AIR, chest.getBlock().getRelative(BlockFace.NORTH).getType());
+    }
+
+    /** Hangs a lock beside the setup sign, with the owner's mark on it as every version up to 2.3.17 left it. */
+    private Block hangLockSign() {
+        Block lock = chest.getBlock().getRelative(BlockFace.EAST);
+        lock.setType(Material.OAK_WALL_SIGN);
+        Sign sign = (Sign) lock.getState();
+        // In the state, because MockBukkit writes the state's own block data back with every update.
+        WallSign data = (WallSign) sign.getBlockData();
+        data.setFacing(BlockFace.EAST);
+        sign.setBlockData(data);
+        sign.getSide(Side.FRONT).line(0, Component.text("[Private]"));
+        sign.getSide(Side.FRONT).line(1, Component.text("Owner"));
+        sign.getPersistentDataContainer().set(new NamespacedKey(ResurrectionChest.plugin, "resurrectionchest_owner"),
+                PersistentDataType.STRING, player.getUniqueId().toString());
+        sign.getPersistentDataContainer().set(new NamespacedKey(ResurrectionChest.plugin, "resurrectionchest_block_type"),
+                PersistentDataType.STRING, "sign");
+        sign.update();
+        ResurrectionChestObject.getResurrectionChest(player).markChestChanged();
+        assertTrue(ResurrectionChestObject.getResurrectionChest(player).getAllSigns().contains(lock.getLocation()));
+        return lock;
+    }
+
+    private void breakBlock(Block block) {
+        BlockBreakEvent event = new BlockBreakEvent(block, player);
+        server.getPluginManager().callEvent(event);
+        assertFalse(event.isCancelled());
+        block.setType(Material.AIR);
+        server.getScheduler().performOneTick();
     }
 
     /** The owner can move on while the world of the old chest is unloaded, which leaves the sign standing. */
