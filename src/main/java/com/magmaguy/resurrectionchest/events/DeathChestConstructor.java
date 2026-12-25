@@ -3,6 +3,7 @@ package com.magmaguy.resurrectionchest.events;
 import com.magmaguy.resurrectionchest.ResurrectionChest;
 import com.magmaguy.resurrectionchest.ResurrectionChestObject;
 import com.magmaguy.resurrectionchest.configs.DefaultConfig;
+import com.magmaguy.resurrectionchest.thirdparty.ModelClick;
 import com.magmaguy.magmacore.location.LocationQueryRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -52,6 +53,12 @@ public class DeathChestConstructor implements Listener {
         // adapter errors, and no-ops when neither plugin is installed.
         if (!LocationQueryRegistry.canBuild(event.getPlayer(), attached.getLocation())) {
             event.getPlayer().sendMessage(ChatColor.translateAlternateColorCodes('&', DefaultConfig.chestProtectedRegionMessage));
+            return;
+        }
+
+        // Locks do not ask about a sign beside the chest, and the chest's model always opens for its owner.
+        if (!ModelClick.mayUse(event.getPlayer(), attached)) {
+            event.getPlayer().sendMessage(ChatColor.translateAlternateColorCodes('&', DefaultConfig.chestNotAllowedMessage));
             return;
         }
 

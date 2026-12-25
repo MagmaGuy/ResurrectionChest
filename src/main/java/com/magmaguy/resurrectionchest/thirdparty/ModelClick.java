@@ -17,7 +17,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredListener;
 
 /** Opens a death chest for a player who clicked its model. */
-final class ModelClick {
+public final class ModelClick {
     private ModelClick() {
     }
 
@@ -39,10 +39,10 @@ final class ModelClick {
     }
 
     /**
-     * Asks the server's claim and chest-lock plugins about a right click on the chest itself. The click they saw was one
-     * on the model's entity, or for Bedrock an attack, so they never decided about the chest.
+     * Asks the server's claim and chest-lock plugins about a right click on the chest itself. What they saw was a click on
+     * the model's entity, for Bedrock an attack, or a sign beside the chest, so they never decided about the chest.
      */
-    private static boolean mayUse(Player player, Block chest) {
+    public static boolean mayUse(Player player, Block chest) {
         // Without the item in the hand, because this click does not use it.
         PlayerInteractEvent click = new PlayerInteractEvent(
                 player, Action.RIGHT_CLICK_BLOCK, null, chest, BlockFace.UP, EquipmentSlot.HAND);

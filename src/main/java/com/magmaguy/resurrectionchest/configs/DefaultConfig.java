@@ -26,6 +26,7 @@ public class DefaultConfig extends ConfigurationFile {
     public static String chestDestructionMessage;
     public static String chestMissingMessage;
     public static String chestProtectedRegionMessage;
+    public static String chestNotAllowedMessage;
     public static String deathMessage;
     public static boolean enableParticleEffects;
     public static String particleEffect3;
@@ -80,6 +81,7 @@ public class DefaultConfig extends ConfigurationFile {
         chestDestructionMessage = ConfigurationEngine.setString(fileConfiguration, "Chest destruction message", "&8[ResurrectionChest] &cYour Death Chest has been destroyed!");
         chestMissingMessage = ConfigurationEngine.setString(fileConfiguration, "Chest missing message", "&8[ResurrectionChest] &4Your Death Chest is missing!");
         chestProtectedRegionMessage = ConfigurationEngine.setString(fileConfiguration, "Chest protected region message", "&8[ResurrectionChest] &cYou can't create a Death Chest here - this area is protected!");
+        chestNotAllowedMessage = ConfigurationEngine.setString(fileConfiguration, "Chest not allowed message", "&8[ResurrectionChest] &cThis chest can't be your Death Chest - you are not allowed to open it!");
         deathMessage = ConfigurationEngine.setString(fileConfiguration, "Death message", "&8[ResurrectionChest] &aYour items have been moved to your Death Chest!");
         enableParticleEffects = ConfigurationEngine.setBoolean(fileConfiguration, "Enable particle effects for death chests", true);
         particleEffect3 = ConfigurationEngine.setString(fileConfiguration, "Particle effect 3", "PORTAL");

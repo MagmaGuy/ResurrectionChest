@@ -18,8 +18,12 @@ import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.persistence.PersistentDataType;
@@ -67,6 +71,7 @@ class DeathStorageTest {
         DefaultConfig.resurrectionChestSignName = "[DeathChest]";
         DefaultConfig.chestCreationMessage = "Created.";
         DefaultConfig.chestProtectedRegionMessage = "Protected.";
+        DefaultConfig.chestNotAllowedMessage = "Not allowed.";
         DefaultConfig.notYourChestMessage = "Not yours.";
         DefaultConfig.chestAlreadyRegisteredMessage = "Already registered.";
         DefaultConfig.deathChestFullMessage = "Full.";
@@ -230,6 +235,29 @@ class DeathStorageTest {
         assertNotNull(claimed);
         assertTrue(claimed.hasUsableTrackedChest());
         assertTrue(kept.hasUsableTrackedChest());
+    }
+
+    /** The model would open it for its new owner, past the lock of the player it belongs to. */
+    @Test
+    void aChestThePlayerMayNotOpenCannotBecomeTheirDeathChest() {
+        Location locked = chest.getLocation().clone().add(3, 0, 0);
+        locked.getBlock().setType(Material.CHEST);
+        ResurrectionChestObject before = ResurrectionChestObject.getResurrectionChest(player);
+        Listener lock = new Listener() {
+            @EventHandler public void click(PlayerInteractEvent event) {
+                if (locked.getBlock().equals(event.getClickedBlock())) event.setCancelled(true);
+            }
+        };
+        server.getPluginManager().registerEvents(lock, MockBukkit.createMockPlugin("Locks"));
+        while (player.nextMessage() != null) ;
+
+        placeSign(locked, 0);
+        assertSame(before, ResurrectionChestObject.getResurrectionChest(player));
+        assertEquals("Not allowed.", player.nextMessage());
+
+        HandlerList.unregisterAll(lock);
+        placeSign(locked, 0);
+        assertEquals(locked.getBlock(), ResurrectionChestObject.getResurrectionChest(player).getLocation().getBlock());
     }
 
     /** The owner can move on while the world of the old chest is unloaded, which leaves the sign standing. */
