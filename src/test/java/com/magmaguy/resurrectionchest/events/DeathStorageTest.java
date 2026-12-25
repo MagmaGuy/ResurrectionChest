@@ -259,6 +259,17 @@ class DeathStorageTest {
         assertEquals(elite, dieWearing(elite));
     }
 
+    /** Kits, crates and RPG plugins hand it out. The second death used to destroy it. */
+    @Test
+    void unbreakableArmorIsNotWornDown() {
+        DefaultConfig.enableDurabilityLossOnDeath = true;
+        DefaultConfig.durabilityToLower = 100;
+        ItemStack unbreakable = worn(Material.IRON_HELMET, 100, 0);
+        unbreakable.editMeta(meta -> meta.setUnbreakable(true));
+
+        assertEquals(unbreakable, dieWearing(unbreakable));
+    }
+
     @ParameterizedTest(name = "{displayName} {0} with {1} of {2} used")
     @CsvSource({"IRON_HELMET, 0, 0, 100", "IRON_HELMET, 64, 0, 164", "IRON_HELMET, 65, 0, gone", "NETHERITE_CHESTPLATE, 491, 0, 591",
             "NETHERITE_CHESTPLATE, 492, 0, gone", "IRON_HELMET, 0, 90, gone"})

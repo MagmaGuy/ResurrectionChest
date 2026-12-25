@@ -216,6 +216,7 @@ public class DeathEvent implements Listener {
             if (!(droppedItem.getItemMeta() instanceof Damageable damageable))
                 continue;
             if (damageable.getPersistentDataContainer().has(ELITE_ITEM)) continue;
+            if (damageable.isUnbreakable()) continue;
 
             long damaged = (long) damageable.getDamage() +
                     durabilityPenalty;
