@@ -43,9 +43,10 @@ public final class ModelClick {
      * the model's entity, for Bedrock an attack, or a sign beside the chest, so they never decided about the chest.
      */
     public static boolean mayUse(Player player, Block chest) {
-        // Without the item in the hand, because this click does not use it.
+        // Without the item in the hand, because this click does not use it. From below, because BlockLocker looks into the
+        // hand itself: with a sign there it locks the chest instead of answering, on every side but that one.
         PlayerInteractEvent click = new PlayerInteractEvent(
-                player, Action.RIGHT_CLICK_BLOCK, null, chest, BlockFace.UP, EquipmentSlot.HAND);
+                player, Action.RIGHT_CLICK_BLOCK, null, chest, BlockFace.DOWN, EquipmentSlot.HAND);
         for (RegisteredListener listener : PlayerInteractEvent.getHandlerList().getRegisteredListeners()) {
             Plugin plugin = listener.getPlugin();
             // Our own plugins protect no chests and would take it for a second click: FreeMinecraftModels opens the

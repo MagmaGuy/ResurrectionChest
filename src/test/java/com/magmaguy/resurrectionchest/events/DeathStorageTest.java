@@ -260,6 +260,25 @@ class DeathStorageTest {
         assertEquals(locked.getBlock(), ResurrectionChestObject.getResurrectionChest(player).getLocation().getBlock());
     }
 
+    /** BlockLocker hangs a lock sign on the clicked side for a player with signs in their hand, and cancels the click. */
+    @Test
+    void spareSignsInTheHandDoNotKeepAPlayerFromTheirOwnChest() {
+        Location free = chest.getLocation().clone().add(3, 0, 0);
+        free.getBlock().setType(Material.CHEST);
+        player.getInventory().setItemInMainHand(new ItemStack(Material.OAK_SIGN, 8));
+        server.getPluginManager().registerEvents(new Listener() {
+            @EventHandler public void click(PlayerInteractEvent event) {
+                if (event.getPlayer().getInventory().getItemInMainHand().getType() == Material.OAK_SIGN
+                        && event.getBlockFace() != BlockFace.DOWN
+                        && event.getClickedBlock().getRelative(event.getBlockFace()).getType().isAir()) event.setCancelled(true);
+            }
+        }, MockBukkit.createMockPlugin("BlockLocker"));
+
+        placeSign(free, 0);
+
+        assertEquals(free.getBlock(), ResurrectionChestObject.getResurrectionChest(player).getLocation().getBlock());
+    }
+
     /** The owner can move on while the world of the old chest is unloaded, which leaves the sign standing. */
     @Test
     void anOldSignOnAnAbandonedChestDoesNotCostTheNextOwnerTheirChest() {
