@@ -282,7 +282,7 @@ class DeathStorageTest {
     }
 
     /** BlockLocker's lock is a sign on the chest. Without it everybody can open the chest, and nobody tells its owner. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName} {0}")
     @ValueSource(strings = {"another chest", "given up", "setup sign broken", "chest gone", "mark gone", "clear command"})
     void theLockSignOutlivesTheRegistration(String end) {
         Block lock = hangLockSign();
@@ -340,7 +340,7 @@ class DeathStorageTest {
     }
 
     /** Versions 2.0.0 to 2.2.4 cancelled the event that wrote their setup sign, so it never got any text. */
-    @ParameterizedTest
+    @ParameterizedTest(name = "{displayName} {0}")
     @ValueSource(strings = {"another chest", "given up", "setup sign broken"})
     void theBlankSetupSignOfAnOldVersionStillCounts(String end) {
         Block lock = hangLockSign();
