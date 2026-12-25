@@ -339,7 +339,34 @@ class DeathStorageTest {
         assertEquals(Material.AIR, chest.getBlock().getRelative(BlockFace.NORTH).getType());
     }
 
-    /** Hangs a lock beside the setup sign, with the owner's mark on it as every version up to 2.3.17 left it. */
+    /** Versions 2.0.0 to 2.2.4 cancelled the event that wrote their setup sign, so it never got any text. */
+    @ParameterizedTest
+    @ValueSource(strings = {"another chest", "given up", "setup sign broken"})
+    void theBlankSetupSignOfAnOldVersionStillCounts(String end) {
+        Block lock = hangLockSign();
+        Block setupSign = chest.getBlock().getRelative(BlockFace.NORTH);
+        Sign blank = (Sign) setupSign.getState();
+        for (int line = 0; line < 4; line++) blank.getSide(Side.FRONT).line(line, Component.empty());
+        blank.update();
+        assertTrue(ResurrectionChestObject.getResurrectionChest(player).isTrackedSign(setupSign));
+
+        switch (end) {
+            case "another chest" -> {
+                Location next = chest.getLocation().clone().add(4, 0, 0);
+                next.getBlock().setType(Material.CHEST);
+                placeSign(next, 0);
+                assertEquals(next.getBlock(), ResurrectionChestObject.getResurrectionChest(player).getLocation().getBlock());
+            }
+            case "given up" -> ResurrectionChestObject.getResurrectionChest(player).remove();
+            default -> breakBlock(setupSign);
+        }
+
+        assertEquals(Material.AIR, setupSign.getType());
+        assertEquals(Material.OAK_WALL_SIGN, lock.getType());
+        if (!end.equals("another chest")) assertNull(ResurrectionChestObject.getResurrectionChest(player));
+    }
+
+    /** Hangs a lock beside the setup sign, with the owner's mark on it as every version up to 2.3.16 left it. */
     private Block hangLockSign() {
         Block lock = chest.getBlock().getRelative(BlockFace.EAST);
         lock.setType(Material.OAK_WALL_SIGN);

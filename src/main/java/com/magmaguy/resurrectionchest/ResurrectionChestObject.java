@@ -342,19 +342,22 @@ public class ResurrectionChestObject implements PersistentObject {
 
     /**
      * Tells the sign that registered a chest from every other sign on it, such as BlockLocker's lock. The mark
-     * alone does not: up to 2.3.17 it went onto all of them. DeathChestConstructor leaves the first line empty and
-     * writes the name in dark purple below it, which still shows after an admin has changed that name.
+     * alone does not: up to 2.3.16 it went onto all of them. DeathChestConstructor leaves the first line empty and
+     * writes the name in dark purple below it, which still shows after an admin has changed that name. Versions
+     * 2.0.0 to 2.2.4 cancelled their own event, so their setup signs are blank. A lock always has text.
      */
     public static boolean isSetupSign(Block block) {
         if (block == null || !(block.getState() instanceof Sign sign)) return false;
         String setupName = plainText(DefaultConfig.resurrectionChestSignName);
+        boolean blank = true;
         for (Side side : Side.values()) {
             String name = sign.getSide(side).getLine(1);
             if (sign.getSide(side).getLine(0).isEmpty() &&
                     (name.startsWith(ChatColor.DARK_PURPLE.toString()) || plainText(name).equalsIgnoreCase(setupName)))
                 return true;
+            blank &= String.join("", sign.getSide(side).getLines()).isEmpty();
         }
-        return false;
+        return blank;
     }
 
     private static String plainText(String text) {
